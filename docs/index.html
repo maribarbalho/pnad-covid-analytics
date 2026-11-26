@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PNAD COVID-19 · Quem conseguiu se testar</title>
+<meta name="description" content="Análise da PNAD COVID-19 (IBGE, jul. a nov./2020) com estimativas ponderadas pelo desenho amostral: testagem, grupo de risco, acesso ao SUS e comportamento da população.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --abyss: #03070d; --navy: #07111f; --line: #1a2a42; --fog: #94a3b8; --mist: #cbd5e1;
+    --ice: #c7d7fe; --white: #f1f5f9; --sky: #60a5fa; --signal: #a78bfa;
+    --s1: #3987e5; --s2: #d95926;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--abyss); color: var(--mist); font: 17px/1.6 "Archivo", system-ui, sans-serif; }
+  a { color: var(--ice); text-underline-offset: 3px; }
+  a:hover { color: var(--white); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 768px) { .wrap { padding: 0 40px; } }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--fog); }
+  .mono b { color: var(--signal); font-weight: 500; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+  header.top a { text-decoration: none; }
+  .hero { padding: 72px 0 48px; }
+  .hero h1 { margin: 18px 0 0; color: var(--white); font-weight: 800; font-stretch: 115%; letter-spacing: -.035em;
+             font-size: clamp(40px, 7vw, 104px); line-height: .94; max-width: 14ch; }
+  .hero h1 em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; font-stretch: 100%;
+                color: var(--sky); letter-spacing: -.01em; }
+  .lead { font-size: clamp(18px, 2vw, 22px); max-width: 60ch; margin: 28px 0 0; }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 24px; margin: 56px 0 0; }
+  @media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+  .kpi { border-top: 1px solid var(--line); padding-top: 14px; }
+  .kpi .v { font-family: "JetBrains Mono", monospace; color: var(--white); font-size: clamp(28px, 3.4vw, 44px); line-height: 1; }
+  .kpi .l { margin-top: 10px; font-size: 14px; color: var(--fog); }
+  section.chapter { border-top: 1px solid var(--line); padding: 64px 0; display: grid; gap: 28px; }
+  @media (min-width: 900px) { section.chapter { grid-template-columns: 4fr 8fr; gap: 48px; } }
+  .chapter h2 { color: var(--white); font-size: clamp(26px, 3vw, 38px); line-height: 1.1; letter-spacing: -.02em; margin: 12px 0 16px; font-weight: 700; }
+  .chapter p { margin: 0 0 14px; }
+  .chapter .note { font-size: 14px; color: var(--fog); }
+  .fig { min-width: 0; }
+  .fig h3 { margin: 0 0 4px; font-size: 15px; color: var(--white); font-weight: 600; }
+  .fig .sub { margin: 0 0 12px; font-size: 13px; color: var(--fog); }
+  .fig + .fig { margin-top: 36px; }
+  .panels > .fig + .fig { margin-top: 0; }
+  .panels { display: grid; gap: 22px; }
+  @media (min-width: 700px) { .panels { grid-template-columns: 1fr 1fr; } }
+  .toggle { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+  .toggle button { font: inherit; font-size: 13px; color: var(--mist); background: var(--navy); border: 1px solid var(--line);
+                   border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .toggle button[aria-pressed="true"] { border-color: var(--s1); color: var(--white); background: #0c1d36; }
+  .toggle button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .callout { border-left: 2px solid var(--signal); background: var(--navy); padding: 14px 18px; border-radius: 0 10px 10px 0; font-size: 15px; }
+  .actions { counter-reset: a; list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+  @media (min-width: 700px) { .actions { grid-template-columns: 1fr 1fr; } }
+  .actions li { border-top: 1px solid var(--line); padding-top: 12px; }
+  .actions li::before { counter-increment: a; content: "0" counter(a); font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--signal); }
+  .actions b { display: block; color: var(--white); margin: 4px 0; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .step { border: 1px solid var(--line); border-top: 2px solid var(--s1); border-radius: 12px; padding: 12px 14px; background: var(--navy); }
+  .step .t { font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--sky); }
+  .step .h { color: var(--white); font-weight: 600; margin: 4px 0 2px; }
+  .step .d { font-size: 13px; color: var(--fog); line-height: 1.4; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--fog); font-weight: 500; }
+  td.n { font-family: "JetBrains Mono", monospace; color: var(--white); text-align: right; }
+  th.n { text-align: right; }
+  .ok { color: #4ade80; }
+  details { margin-top: 12px; font-size: 14px; }
+  summary { cursor: pointer; color: var(--ice); }
+  footer { border-top: 1px solid var(--line); padding: 40px 0 64px; font-size: 14px; color: var(--fog); }
+  /* Observable Plot no tema escuro */
+  figure, svg.plot, .plot-d6a7b5 { max-width: 100%; }
+  [aria-label="tip"] path { fill: var(--navy); stroke: var(--line); }
+  .err { color: #fca5a5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mono" href="https://maribarbalho.github.io/">Mariana Barbalho</a>
+    <a class="mono" href="https://github.com/maribarbalho/pnad-covid-analytics">Código ↗</a>
+  </header>
+
+  <section class="hero">
+    <p class="mono"><b>PNAD COVID-19</b> · IBGE · julho a novembro de 2020</p>
+    <h1>Quem conseguiu <em>se testar?</em></h1>
+    <p class="lead">Um hospital quer se preparar para um novo surto. Antes de dimensionar leitos e testes, precisa saber
+      quem adoece, quem procura atendimento, quem depende do SUS e quem ficou sem diagnóstico. Os microdados da
+      PNAD COVID-19 respondem a isso para todo o Brasil, desde que cada entrevista seja ponderada pelo desenho da amostra.</p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="chapter" id="testagem">
+    <div>
+      <p class="mono"><b>01</b> · Testagem</p>
+      <h2>A testagem mais que dobrou em cinco meses, e a positividade ficou estável</h2>
+      <p id="t-testagem"></p>
+      <p class="note">As faixas mostram o intervalo de 95% de confiança, calculado pelo desenho amostral (estrato e UPA).</p>
+    </div>
+    <div>
+      <div class="panels">
+        <div class="fig"><h3>Já fez algum teste</h3><p class="sub">% da população</p><div id="c-testou"></div></div>
+        <div class="fig"><h3>Testou positivo</h3><p class="sub">% de quem fez teste</p><div id="c-positivo"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="desigualdade">
+    <div>
+      <p class="mono"><b>02</b> · Acesso</p>
+      <h2>O teste chegou primeiro a quem tinha escolaridade, plano de saúde e morava na cidade</h2>
+      <p id="t-desigualdade"></p>
+      <p class="note">Novembro de 2020. A linha vertical marca a média nacional. Escolaridade considera pessoas com 25 anos ou mais.</p>
+    </div>
+    <div class="fig">
+      <div class="panels" id="c-perfis"></div>
+    </div>
+  </section>
+
+  <section class="chapter" id="mapa">
+    <div>
+      <p class="mono"><b>03</b> · Território</p>
+      <h2>Onde a dependência do SUS é maior</h2>
+      <p id="t-mapa"></p>
+      <p class="note">Mapa em grade: cada quadrado é uma UF, na posição aproximada. Passe o mouse para ver o intervalo de confiança.</p>
+    </div>
+    <div class="fig">
+      <div class="toggle" id="toggle-mapa" role="group" aria-label="Indicador do mapa"></div>
+      <div id="c-mapa"></div>
+      <div id="legend-mapa"></div>
+    </div>
+  </section>
+
+  <section class="chapter" id="risco">
+    <div>
+      <p class="mono"><b>04</b> · Planejamento</p>
+      <h2>Grupo de risco sem plano de saúde: o público que vai bater na porta do SUS</h2>
+      <p id="t-risco"></p>
+      <p class="note">Grupo de risco: 60 anos ou mais, ou diagnóstico de diabetes, hipertensão, doença respiratória crônica, doença do coração ou câncer.</p>
+    </div>
+    <div class="fig">
+      <h3>Pessoas em grupo de risco sem plano de saúde, por UF</h3>
+      <p class="sub">Novembro de 2020, em milhões. O percentual é a parcela do grupo de risco da UF sem plano.</p>
+      <div id="c-risco"></div>
+    </div>
+  </section>
+
+  <section class="chapter" id="atendimento">
+    <div>
+      <p class="mono"><b>05</b> · Atendimento</p>
+      <h2>Três em cada quatro atendimentos foram no SUS, e os idosos com sintomas procuraram menos ajuda</h2>
+      <p id="t-atendimento"></p>
+    </div>
+    <div>
+      <div class="panels">
+        <div class="fig"><h3>Procurou atendimento</h3><p class="sub">% de quem teve algum sintoma, por idade (nov.)</p><div id="c-procurou"></div></div>
+        <div class="fig"><h3>Foi a uma unidade do SUS</h3><p class="sub">% de quem procurou atendimento, por mês</p><div id="c-sus"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="comportamento">
+    <div>
+      <p class="mono"><b>06</b> · Comportamento</p>
+      <h2>O isolamento rigoroso caiu pela metade</h2>
+      <p id="t-comportamento"></p>
+    </div>
+    <div class="fig">
+      <h3>Restrição de contato na semana anterior</h3>
+      <p class="sub">% da população</p>
+      <div id="c-isolamento"></div>
+    </div>
+  </section>
+
+  <section class="chapter" id="recomendacoes">
+    <div>
+      <p class="mono"><b>07</b> · Recomendações</p>
+      <h2>O que um hospital levaria para o próximo surto</h2>
+    </div>
+    <ol class="actions" id="acoes"></ol>
+  </section>
+
+  <section class="chapter" id="metodo">
+    <div>
+      <p class="mono"><b>08</b> · Método</p>
+      <h2>Por que ponderar, e como saber que o número está certo</h2>
+      <p id="t-metodo"></p>
+    </div>
+    <div>
+      <div class="fig">
+        <h3>Amostra × população, por região</h3>
+        <p class="sub">% das entrevistas e % da população estimada (nov.)</p>
+        <div id="c-ponderacao"></div>
+      </div>
+      <div class="fig">
+        <h3>Validação contra o IBGE</h3>
+        <p class="sub">Estimativas deste pipeline comparadas aos números divulgados pelo IBGE</p>
+        <table id="validacao"></table>
+      </div>
+      <div class="fig">
+        <h3>Pipeline</h3>
+        <div class="flow" id="flow"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Dados: <a href="https://www.ibge.gov.br/estatisticas/sociais/saude/27947-divulgacao-mensal-pnadcovid2.html">IBGE, PNAD COVID-19</a>,
+      microdados de julho a novembro de 2020. Estimativas com intervalo de 95% de confiança. Associações descritas aqui não são relações de causa.</p>
+    <p>Mariana Barbalho · <a href="https://maribarbalho.github.io/">Portfólio</a> ·
+      <a href="https://github.com/maribarbalho/pnad-covid-analytics">Código no GitHub</a> ·
+      <a href="https://www.linkedin.com/in/mariana-barbalho-619254202">LinkedIn</a></p>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+<script>
+(async function () {
+  const C = { s1: "#3987e5", s2: "#d95926", ink: "#cbd5e1", fog: "#94a3b8", line: "#1a2a42", white: "#f1f5f9" };
+  const nf = (d) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const pct = (v, d = 1) => nf(d).format(v * 100) + "%";
+  const mi = (v, d = 1) => nf(d).format(v / 1e6) + " mi";
+  const MES = { 7: "jul", 8: "ago", 9: "set", 10: "out", 11: "nov" };
+  const $ = (id) => document.getElementById(id);
+
+  let m;
+  try {
+    m = await (await fetch("data/pnad.json")).json();
+  } catch (e) {
+    document.querySelector(".hero").insertAdjacentHTML("beforeend", '<p class="err">Não foi possível carregar os dados.</p>');
+    return;
+  }
+  const serie = (ind) => m.mensal.filter((r) => r.indicador === ind).map((r) => ({ ...r, mesLabel: MES[r.mes] }));
+  const nov = (ind) => m.mensal.find((r) => r.indicador === ind && r.mes === 11);
+  const perfil = (dim, ind) => m.perfis.filter((r) => r.dimensao === dim && r.indicador === ind);
+  const ufName = Object.fromEntries(m.ufs.map((u) => [u.uf_sigla, u.uf_nome]));
+
+  const base = (opts) => ({
+    style: { background: "transparent", color: C.ink, fontFamily: "Archivo, system-ui, sans-serif", fontSize: "12px", overflow: "visible" },
+    marginLeft: 44, marginRight: 16, marginTop: 14, marginBottom: 32,
+    ...opts,
+  });
+  const width = (el) => Math.max(280, el.clientWidth || 600);
+  const mount = (id, fn) => {
+    const el = $(id);
+    const draw = () => { el.replaceChildren(fn(width(el))); };
+    draw();
+    new ResizeObserver(() => { clearTimeout(el._t); el._t = setTimeout(draw, 120); }).observe(el);
+  };
+  const tipStyle = { fill: "#07111f", stroke: C.line, textPadding: 8 };
+
+  // ---------- KPIs
+  const t = nov("testou"), p = nov("positivo"), rk = nov("grupo_risco"), ps = nov("plano_saude");
+  const kpis = [
+    [mi(t.y_total), "já tinham feito algum teste até novembro (" + pct(t.r) + " da população)"],
+    [mi(p.y_total), "testaram positivo, " + pct(p.r) + " de quem fez teste"],
+    [mi(rk.y_total), "em grupo de risco (" + pct(rk.r) + " da população)"],
+    [pct(1 - ps.r, 0), "da população sem plano de saúde, dependente do SUS"],
+  ];
+  $("kpis").innerHTML = kpis.map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+
+  // ---------- 01 Testagem
+  const lineCI = (ind, color, yMax) => (w) => {
+    const d = serie(ind);
+    return Plot.plot(base({
+      width: w, height: 240,
+      x: { domain: d.map((r) => r.mesLabel), label: null, padding: 0.5, tickSize: 0 },
+      y: { domain: [0, yMax], tickFormat: (v) => pct(v, 0), label: null, grid: true, ticks: 4 },
+      marks: [
+        Plot.gridY({ stroke: C.line, strokeOpacity: 1, ticks: 4 }),
+        Plot.areaY(d, { x: "mesLabel", y1: "li", y2: "ls", fill: color, fillOpacity: 0.22, curve: "linear" }),
+        Plot.lineY(d, { x: "mesLabel", y: "r", stroke: color, strokeWidth: 2 }),
+        Plot.dot(d, { x: "mesLabel", y: "r", fill: color, r: 4, stroke: "#03070d", strokeWidth: 2 }),
+        Plot.text(d.filter((r, i) => i === 0 || i === d.length - 1), { x: "mesLabel", y: "r", text: (r) => pct(r.r), dy: -14, fill: C.white, fontSize: 12 }),
+        Plot.tip(d, Plot.pointerX({ x: "mesLabel", y: "r", ...tipStyle,
+          title: (r) => `${r.mesLabel}/2020\n${pct(r.r)} (IC 95%: ${pct(r.li)} a ${pct(r.ls)})\n${mi(r.y_total, 2)} de pessoas\nentrevistas no universo: ${nf(0).format(r.n)}` })),
+      ],
+    }));
+  };
+  mount("c-testou", lineCI("testou", C.s1, 0.16));
+  mount("c-positivo", lineCI("positivo", C.s1, 0.3));
+  const t7 = serie("testou")[0];
+  $("t-testagem").textContent = `Em julho, ${pct(t7.r)} da população tinha feito algum teste. Em novembro eram ${pct(t.r)}, ou ${mi(t.y_total)} de pessoas. ` +
+    `Entre quem se testou, a parcela de positivos ficou entre ${pct(serie("positivo")[0].r)} e ${pct(p.r)}: a testagem cresceu sem diluir a positividade, sinal de que ainda alcançava sobretudo quem tinha motivo para se testar.`;
+
+  // ---------- 02 Perfis
+  const DIMS = [
+    ["escolaridade", "Escolaridade", (c) => ({ 1: "Até fund. incompleto", 2: "Fundamental", 3: "Médio", 4: "Superior" })[c[0]]],
+    ["plano_saude", "Plano de saúde", (c) => (String(c) === "1" ? "Com plano" : "Sem plano")],
+    ["situacao", "Situação do domicílio", (c) => c],
+    ["faixa_etaria", "Faixa etária", (c) => c],
+    ["cor_raca", "Cor ou raça", (c) => c],
+    ["regiao", "Região", (c) => c],
+  ];
+  const perfisEl = $("c-perfis");
+  perfisEl.innerHTML = DIMS.map(([k, label]) => `<div><h3>${label}</h3><div id="pf-${k}"></div></div>`).join("");
+  DIMS.forEach(([k, , fmt]) => {
+    mount("pf-" + k, (w) => {
+      const d = perfil(k, "testou").map((r) => ({ ...r, cat: fmt(r.categoria) }));
+      return Plot.plot(base({
+        width: w, height: 30 + d.length * 30, marginLeft: 118,
+        x: { domain: [0, 0.32], tickFormat: (v) => pct(v, 0), label: null, ticks: 4, grid: true },
+        y: { domain: d.map((r) => r.cat), label: null, tickSize: 0 },
+        marks: [
+          Plot.gridX({ stroke: C.line, strokeOpacity: 1, ticks: 4 }),
+          Plot.ruleX([t.r], { stroke: C.fog, strokeDasharray: "3,3" }),
+          Plot.ruleY(d, { y: "cat", x1: "li", x2: "ls", stroke: C.s1, strokeWidth: 2, strokeOpacity: 0.6 }),
+          Plot.dot(d, { y: "cat", x: "r", fill: C.s1, r: 5, stroke: "#03070d", strokeWidth: 2 }),
+          Plot.text(d, { y: "cat", x: "ls", text: (r) => pct(r.r), dx: 8, textAnchor: "start", fill: C.ink }),
+          Plot.tip(d, Plot.pointerY({ y: "cat", x: "r", ...tipStyle,
+            title: (r) => `${r.cat}\n${pct(r.r)} já fez teste (IC 95%: ${pct(r.li)} a ${pct(r.ls)})\n${mi(r.y_total, 2)} de pessoas` })),
+        ],
+      }));
+    });
+  });
+  const pe = (dim, cat) => perfil(dim, "testou").find((r) => String(r.categoria) === String(cat));
+  const sup = pe("escolaridade", "4. Superior completo"), fund = pe("escolaridade", "1. Sem instrução ou fundamental incompleto");
+  const comP = pe("plano_saude", 1), semP = pe("plano_saude", 0);
+  const urb = pe("situacao", "Urbana"), rur = pe("situacao", "Rural");
+  const a70 = pe("faixa_etaria", "70 ou mais"), a30 = pe("faixa_etaria", "30 a 39");
+  $("t-desigualdade").textContent =
+    `Entre adultos com ensino superior, ${pct(sup.r)} já tinham feito teste; entre quem não completou o fundamental, ${pct(fund.r)}, quase três vezes menos. ` +
+    `Quem tem plano de saúde se testou ${nf(1).format(comP.r / semP.r)} vezes mais (${pct(comP.r)} contra ${pct(semP.r)}), e a zona urbana o dobro da rural (${pct(urb.r)} contra ${pct(rur.r)}). ` +
+    `O dado mais relevante para a saúde: pessoas com 70 anos ou mais, as de maior risco, se testaram menos (${pct(a70.r)}) que as de 30 a 39 anos (${pct(a30.r)}).`;
+
+  // ---------- 03 Mapa em grade
+  const MAPA = [
+    { key: "risco_sem_plano", label: "Grupo de risco sem plano", src: () => m.risco_sem_plano, desc: "do grupo de risco sem plano de saúde" },
+    { key: "testou", label: "Já fez teste", src: () => m.por_uf.filter((r) => r.indicador === "testou"), desc: "da população já fez algum teste" },
+    { key: "plano_saude", label: "Tem plano de saúde", src: () => m.por_uf.filter((r) => r.indicador === "plano_saude"), desc: "da população tem plano de saúde" },
+    { key: "isolamento_rigoroso", label: "Isolamento rigoroso", src: () => m.por_uf.filter((r) => r.indicador === "isolamento_rigoroso"), desc: "ficou rigorosamente em casa na semana" },
+  ];
+  let atual = MAPA[0];
+  const tg = $("toggle-mapa");
+  tg.innerHTML = MAPA.map((o, i) => `<button type="button" data-k="${o.key}" aria-pressed="${i === 0}">${o.label}</button>`).join("");
+  const grid = Object.fromEntries(m.ufs.map((u) => [u.uf_sigla, u]));
+  const drawMapa = (w) => {
+    const d = atual.src().map((r) => ({ ...r, col: grid[r.uf_sigla].grid_col, row: grid[r.uf_sigla].grid_row }));
+    const ext = d3.extent(d, (r) => r.r);
+    const size = Math.min(64, (w - 8) / 7.2);
+    const color = { type: "linear", domain: ext, range: ["#10253f", "#7fb3f5"], interpolate: "rgb" };
+    $("legend-mapa").replaceChildren(Plot.legend({ color: { ...color, tickFormat: (v) => pct(v, 0) }, width: 260, style: { background: "transparent", color: C.ink }, label: null, ticks: 4 }));
+    return Plot.plot(base({
+      width: size * 7.2, height: size * 8 + 10, marginLeft: 0, marginRight: 0, marginTop: 0, marginBottom: 0,
+      x: { axis: null, domain: d3.range(1, 8) }, y: { axis: null, domain: d3.range(1, 9) }, color,
+      padding: 0.06,
+      marks: [
+        Plot.cell(d, { x: "col", y: "row", fill: "r", rx: 6, inset: 1.5 }),
+        Plot.text(d, { x: "col", y: "row", text: "uf_sigla", dy: -8, fill: (r) => (r.r > (ext[0] + ext[1]) / 2 ? "#03070d" : C.white), fontWeight: 600, fontSize: Math.max(10, size / 5) }),
+        Plot.text(d, { x: "col", y: "row", text: (r) => pct(r.r, 0), dy: 9, fill: (r) => (r.r > (ext[0] + ext[1]) / 2 ? "#03070d" : C.ink), fontSize: Math.max(9, size / 6.2) }),
+        Plot.tip(d, Plot.pointer({ x: "col", y: "row", ...tipStyle,
+          title: (r) => `${ufName[r.uf_sigla]}\n${pct(r.r)} ${atual.desc}\nIC 95%: ${pct(r.li)} a ${pct(r.ls)}\n${mi(r.y_total, 2)} de pessoas` })),
+      ],
+    }));
+  };
+  mount("c-mapa", drawMapa);
+  tg.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    atual = MAPA.find((o) => o.key === b.dataset.k);
+    tg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    $("c-mapa").replaceChildren(drawMapa(width($("c-mapa"))));
+  });
+  const rs = [...m.risco_sem_plano].sort((a, b) => b.r - a.r);
+  const ts = m.por_uf.filter((r) => r.indicador === "testou").sort((a, b) => b.r - a.r);
+  $("t-mapa").textContent = `No Maranhão, ${pct(rs[0].r, 0)} das pessoas em grupo de risco não têm plano de saúde; em São Paulo, ${pct(rs.find((r) => r.uf_sigla === "SP").r, 0)}. ` +
+    `A testagem também varia: de ${pct(ts[0].r)} no ${ufName[ts[0].uf_sigla]} a ${pct(ts[ts.length - 1].r)} no ${ufName[ts[ts.length - 1].uf_sigla]}. Use os botões para trocar o indicador.`;
+
+  // ---------- 04 Grupo de risco sem plano (absoluto)
+  mount("c-risco", (w) => {
+    const d = [...m.risco_sem_plano].sort((a, b) => b.y_total - a.y_total);
+    return Plot.plot(base({
+      width: w, height: 24 * d.length + 40, marginLeft: 36, marginRight: 70,
+      x: { tickFormat: (v) => nf(0).format(v / 1e6), label: null, grid: true, ticks: 5 },
+      y: { domain: d.map((r) => r.uf_sigla), label: null, tickSize: 0 },
+      marks: [
+        Plot.gridX({ stroke: C.line, strokeOpacity: 1, ticks: 5 }),
+        Plot.barX(d, { y: "uf_sigla", x: "y_total", fill: C.s1, rx: 4, insetTop: 3, insetBottom: 3 }),
+        Plot.text(d, { y: "uf_sigla", x: "y_total", text: (r) => `${mi(r.y_total)} · ${pct(r.r, 0)}`, dx: 6, textAnchor: "start", fill: C.ink, fontSize: 11 }),
+        Plot.tip(d, Plot.pointerY({ y: "uf_sigla", x: "y_total", ...tipStyle,
+          title: (r) => `${ufName[r.uf_sigla]}\n${mi(r.y_total, 2)} de pessoas em grupo de risco sem plano\n${pct(r.r)} do grupo de risco da UF (IC 95%: ${pct(r.li)} a ${pct(r.ls)})` })),
+      ],
+    }));
+  });
+  const totRisco = m.risco_sem_plano.reduce((s, r) => s + r.y_total, 0);
+  const spR = m.risco_sem_plano.find((r) => r.uf_sigla === "SP");
+  $("t-risco").textContent = `Somando as UFs, ${mi(totRisco)} de pessoas estavam em grupo de risco e sem plano de saúde em novembro. ` +
+    `Em números absolutos, São Paulo lidera (${mi(spR.y_total)}), mesmo tendo a menor proporção sem plano. É o recorte que mais se aproxima da demanda potencial por leitos públicos em um novo surto.`;
+
+  // ---------- 05 Atendimento
+  mount("c-procurou", (w) => {
+    const d = m.atendimento_idade.filter((r) => r.indicador === "procurou_atendimento" && r.mes === 11);
+    return Plot.plot(base({
+      width: w, height: 260, marginLeft: 80,
+      x: { domain: [0, 0.4], tickFormat: (v) => pct(v, 0), label: null, ticks: 4, grid: true },
+      y: { domain: d.map((r) => r.faixa_etaria), label: null, tickSize: 0 },
+      marks: [
+        Plot.gridX({ stroke: C.line, strokeOpacity: 1, ticks: 4 }),
+        Plot.ruleY(d, { y: "faixa_etaria", x1: "li", x2: "ls", stroke: C.s1, strokeWidth: 2, strokeOpacity: 0.6 }),
+        Plot.dot(d, { y: "faixa_etaria", x: "r", fill: C.s1, r: 5, stroke: "#03070d", strokeWidth: 2 }),
+        Plot.tip(d, Plot.pointerY({ y: "faixa_etaria", x: "r", ...tipStyle,
+          title: (r) => `${r.faixa_etaria} anos\n${pct(r.r)} procurou atendimento\nIC 95%: ${pct(r.li)} a ${pct(r.ls)}` })),
+      ],
+    }));
+  });
+  mount("c-sus", lineCI("atendimento_sus", C.s1, 1));
+  const at = m.atendimento_idade.filter((r) => r.indicador === "procurou_atendimento" && r.mes === 11);
+  const jov = at.find((r) => r.faixa_etaria === "18 a 29"), ido = at.find((r) => r.faixa_etaria === "60 a 69");
+  const sus = serie("atendimento_sus");
+  $("t-atendimento").textContent = `De julho a novembro, entre ${pct(d3.min(sus, (r) => r.r), 0)} e ${pct(d3.max(sus, (r) => r.r), 0)} de quem procurou atendimento por sintomas foi a uma unidade do SUS (posto, UPA ou hospital público). ` +
+    `Em novembro, ${pct(ido.r)} das pessoas de 60 a 69 anos com sintomas procuraram atendimento, contra ${pct(jov.r)} das de 18 a 29; os intervalos de confiança quase não se sobrepõem. ` +
+    `Justamente o grupo de maior risco tendeu a ficar em casa.`;
+
+  // ---------- 06 Isolamento
+  mount("c-isolamento", (w) => {
+    const d = [...serie("isolamento_rigoroso").map((r) => ({ ...r, s: "Ficou rigorosamente em casa" })),
+               ...serie("sem_restricao").map((r) => ({ ...r, s: "Não fez nenhuma restrição" }))];
+    const last = d.filter((r) => r.mes === 11);
+    return Plot.plot(base({
+      width: w, height: 280, marginRight: 190,
+      x: { domain: Object.values(MES), label: null, padding: 0.5, tickSize: 0 },
+      y: { domain: [0, 0.26], tickFormat: (v) => pct(v, 0), label: null, ticks: 4 },
+      color: { domain: ["Ficou rigorosamente em casa", "Não fez nenhuma restrição"], range: [C.s1, C.s2], legend: true },
+      marks: [
+        Plot.gridY({ stroke: C.line, strokeOpacity: 1, ticks: 4 }),
+        Plot.areaY(d, { x: "mesLabel", y1: "li", y2: "ls", fill: "s", fillOpacity: 0.22, z: "s" }),
+        Plot.lineY(d, { x: "mesLabel", y: "r", stroke: "s", strokeWidth: 2 }),
+        Plot.dot(d, { x: "mesLabel", y: "r", fill: "s", r: 4, stroke: "#03070d", strokeWidth: 2 }),
+        Plot.text(last, { x: "mesLabel", y: "r", text: (r) => `${r.s}: ${pct(r.r)}`, dx: 10, textAnchor: "start", fill: C.ink }),
+        Plot.tip(d, Plot.pointer({ x: "mesLabel", y: "r", ...tipStyle,
+          title: (r) => `${r.mesLabel}/2020 · ${r.s}\n${pct(r.r)} (IC 95%: ${pct(r.li)} a ${pct(r.ls)})\n${mi(r.y_total, 1)} de pessoas` })),
+      ],
+    }));
+  });
+  const iso = serie("isolamento_rigoroso"), sr = serie("sem_restricao"), tr = serie("trabalho_remoto");
+  $("t-comportamento").textContent = `Em julho, ${pct(iso[0].r)} da população ficou rigorosamente em casa; em novembro, ${pct(iso[4].r)}. ` +
+    `Quem não fazia nenhuma restrição passou de ${pct(sr[0].r)} para ${pct(sr[4].r)}, ou ${mi(sr[4].y_total)} de pessoas. ` +
+    `O trabalho remoto seguiu o mesmo caminho: de ${pct(tr[0].r)} para ${pct(tr[4].r)} de quem trabalhou na semana. Um novo surto encontraria a população bem menos isolada que no início.`;
+
+  // ---------- 07 Recomendações
+  const acoes = [
+    ["Dimensionar pelo SUS", `Cerca de três em cada quatro atendimentos por sintomas foram no SUS, e ${mi(totRisco)} de pessoas do grupo de risco não têm plano. É essa a base para planejar leitos e insumos.`],
+    ["Levar o teste a quem tem mais risco", `Pessoas com 70 anos ou mais se testaram menos que adultos de 30 a 39 anos. Testagem ativa em idosos e em domicílios de baixa escolaridade reduz casos sem diagnóstico.`],
+    ["Busca ativa de idosos sintomáticos", `Idosos com sintomas procuraram menos atendimento. Teleatendimento e visitas da atenção básica alcançam quem fica em casa.`],
+    ["Contar com menos isolamento", `O isolamento rigoroso caiu de ${pct(iso[0].r, 0)} para ${pct(iso[4].r, 0)}. Cenários de demanda devem supor contato social mais alto que na primeira onda.`],
+  ];
+  $("acoes").innerHTML = acoes.map(([h, x]) => `<li><b>${h}</b>${x}</li>`).join("");
+
+  // ---------- 08 Método
+  mount("c-ponderacao", (w) => {
+    const d = m.ponderacao.regiao.flatMap((r) => [
+      { regiao: r.regiao, s: "Amostra (entrevistas)", v: r.pct_amostra },
+      { regiao: r.regiao, s: "População estimada", v: r.pct_populacao },
+    ]);
+    return Plot.plot(base({
+      width: w, height: 250, marginLeft: 92,
+      x: { domain: [0, 0.48], tickFormat: (v) => pct(v, 0), label: null, ticks: 4 },
+      y: { domain: m.ponderacao.regiao.map((r) => r.regiao), label: null, tickSize: 0 },
+      color: { domain: ["Amostra (entrevistas)", "População estimada"], range: [C.s2, C.s1], legend: true },
+      marks: [
+        Plot.gridX({ stroke: C.line, strokeOpacity: 1, ticks: 4 }),
+        Plot.barX(d.filter((r) => r.s.startsWith("Amostra")), { y: "regiao", x: "v", fill: "s", rx: 3, insetTop: 4, insetBottom: 17 }),
+        Plot.barX(d.filter((r) => r.s.startsWith("Popula")), { y: "regiao", x: "v", fill: "s", rx: 3, insetTop: 17, insetBottom: 4 }),
+        Plot.text(d.filter((r) => r.s.startsWith("Popula")), { y: "regiao", x: "v", text: (r) => pct(r.v, 0), dx: 6, dy: 6, textAnchor: "start", fill: C.ink, fontSize: 11 }),
+        Plot.text(d.filter((r) => r.s.startsWith("Amostra")), { y: "regiao", x: "v", text: (r) => pct(r.v, 0), dx: 6, dy: -6, textAnchor: "start", fill: C.fog, fontSize: 11 }),
+        Plot.tip(d, Plot.pointerY({ y: "regiao", x: "v", ...tipStyle, title: (r) => `${r.regiao} · ${r.s}: ${pct(r.v)}` })),
+      ],
+    }));
+  });
+  const gr = m.ponderacao.grupo_risco, v = m.validacao_ibge;
+  const out = nov("testou"), outO = serie("testou")[3];
+  $("t-metodo").textContent = `A PNAD COVID-19 não é uma amostra simples: o Sudeste tem ${pct(m.ponderacao.regiao.find((r) => r.regiao === "Sudeste").pct_amostra, 0)} das entrevistas e ${pct(m.ponderacao.regiao.find((r) => r.regiao === "Sudeste").pct_populacao, 0)} da população, e os idosos estão super-representados. ` +
+    `Contar entrevistas, como fazia a primeira versão deste estudo, superestima o grupo de risco: ${pct(gr.sem_peso)} sem peso contra ${pct(gr.ponderado)} ponderado, uma diferença de ${mi((gr.sem_peso - gr.ponderado) * gr.populacao)} de pessoas. ` +
+    `Aqui, cada estimativa usa o peso amostral e tem erro-padrão calculado em SQL pelo desenho da amostra.`;
+  const linhas = [
+    ["Pessoas que fizeram teste até novembro", mi(out.y_total), nf(1).format(v.testados_nov_milhoes) + " mi"],
+    ["% da população testada (nov.)", pct(out.r), nf(1).format(v.testados_nov_pct) + "%"],
+    ["Positivos até novembro", mi(p.y_total), nf(1).format(v.positivos_nov_milhoes) + " mi"],
+    ["% positivo entre testados (nov.)", pct(p.r), nf(1).format(v.positivos_nov_pct_testados) + "%"],
+    ["Pessoas que fizeram teste até outubro", mi(outO.y_total), nf(1).format(v.testados_out_milhoes) + " mi"],
+  ];
+  $("validacao").innerHTML = `<thead><tr><th>Indicador</th><th class="n">Este pipeline</th><th class="n"><a href="${v.fonte}">IBGE</a></th></tr></thead>` +
+    "<tbody>" + linhas.map(([a, b, c]) => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`).join("") + "</tbody>";
+  const steps = [
+    ["Ingestão", "IBGE → data/raw", "5 meses de microdados, com SHA-256 registrado"],
+    ["Staging", "stg_pnad", "1,9 milhão de entrevistas empilhadas e tipadas"],
+    ["Intermediate", "int_pessoas", "rótulos e indicadores 0/1 com o universo correto"],
+    ["Estimação", "estimate.sql", "razão ponderada + erro-padrão por estrato e UPA"],
+    ["Marts", "pnad.json", "série mensal, UFs, perfis e cruzamentos"],
+    ["Testes", "pytest", "estimador conferido e números batendo com o IBGE"],
+  ];
+  $("flow").innerHTML = steps.map(([a, b, c], i) => `<div class="step"><div class="t">0${i + 1} · ${a}</div><div class="h">${b}</div><div class="d">${c}</div></div>`).join("");
+})();
+</script>
+</body>
+</html>
